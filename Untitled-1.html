@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Вебинарная платформа | WebRTC | Работающая ссылка</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 12px;
+            color: #1a2a3a;
+        }
+
+        .dashboard {
+            max-width: 100%;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 15px;
+            background: white;
+            padding: 15px 25px;
+            border-radius: 16px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            font-size: 1.6rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .btn-cal {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            padding: 8px 16px;
+            border-radius: 25px;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.85rem;
+        }
+
+        .btn-cal:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102,126,234,0.4);
+        }
+
+        .room-info {
+            background: #e8eaed;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            color: #2c3e50;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .video-panel {
+            background: #0a0f1e;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            position: relative;
+        }
+
+        .video-container {
+            position: relative;
+            background: #000;
+            min-height: 70vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #localVideo {
+            width: 100%;
+            height: auto;
+            max-height: 75vh;
+            object-fit: cover;
+            background: #1a1f2e;
+            display: block;
+            transform: scaleX(-1);
+        }
+
+        .video-status {
+            position: absolute;
+            bottom: 80px;
+            left: 20px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            display: flex;
+            gap: 12px;
+            backdrop-filter: blur(5px);
+            z-index: 10;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #10b981;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.off {
+            background: #ef4444;
+            animation: none;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .video-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            padding: 12px;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(10px);
+            z-index: 10;
+        }
+
+        .ctrl-btn {
+            background: rgba(255,255,255,0.95);
+            border: none;
+            color: #2c3e50;
+            padding: 10px 20px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+
+        .ctrl-btn:hover {
+            transform: translateY(-1px);
+            background: white;
+        }
+
+        .ctrl-btn.danger {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .ctrl-btn.record {
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        .ctrl-btn.recording-active {
+            background: #dc2626;
+            color: white;
+            animation: pulse 1s infinite;
+        }
+
+        .ctrl-btn.primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .side-panel {
+            background: white;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            height: 75vh;
+        }
+
+        .tab-buttons {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e0e4e8;
+            flex-shrink: 0;
+        }
+
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 14px 0;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+            background: transparent;
+            border: none;
+            color: #6c757d;
+            font-size: 0.95rem;
+        }
+
+        .tab.active {
+            background: white;
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .panel-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: white;
+        }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .chat-message {
+            background: #f0f2f5;
+            padding: 10px 14px;
+            border-radius: 18px;
+            margin-bottom: 6px;
+            word-break: break-word;
+        }
+
+        .chat-message strong {
+            color: #667eea;
+        }
+
+        .chat-message.system {
+            background: #e8eaed;
+            color: #6c757d;
+            font-style: italic;
+            font-size: 0.85rem;
+        }
+
+        .chat-message.join {
+            background: #d1fae5;
+            color: #059669;
+            border-left: 3px solid #10b981;
+        }
+
+        .qa-item {
+            background: #f8f9fa;
+            border-left: 4px solid #f59e0b;
+            padding: 12px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+        }
+
+        .qa-question {
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .answer-input {
+            margin-top: 10px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .answer-input input {
+            flex: 1;
+            padding: 8px 12px;
+            border-radius: 20px;
+            border: 1px solid #d0d4d8;
+            background: white;
+        }
+
+        .small-btn {
+            background: #667eea;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            color: white;
+            font-weight: bold;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 10px;
+            padding: 12px 15px;
+            background: white;
+            border-top: 1px solid #e0e4e8;
+            flex-shrink: 0;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 10px;
+            border-radius: 25px;
+            border: 1px solid #d0d4d8;
+            background: white;
+            outline: none;
+        }
+
+        .input-area button {
+            background: #667eea;
+            border: none;
+            border-radius: 25px;
+            padding: 0 18px;
+            font-weight: bold;
+            cursor: pointer;
+            color: white;
+        }
+
+        .recordings-section {
+            background: white;
+            border-radius: 16px;
+            padding: 15px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .recordings-title {
+            font-size: 0.95rem;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #2c3e50;
+        }
+
+        .recording-list {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .recording-item {
+            background: #f0f2f5;
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: 0.2s;
+            border: 1px solid #e0e4e8;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 20px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .invite-link {
+            background: #f0f2f5;
+            padding: 12px;
+            border-radius: 12px;
+            margin: 15px 0;
+            word-break: break-all;
+            font-family: monospace;
+            font-size: 0.9rem;
+            border: 1px solid #d0d4d8;
+            cursor: pointer;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: #2c3e50;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 12px;
+            z-index: 2000;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @media (max-width: 1000px) {
+            .main-grid {
+                grid-template-columns: 1fr 340px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+            .video-controls {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <div class="header">
+        <h1>🎥 Вебинар LIVE | WebRTC</h1>
+        <div class="header-controls">
+            <div class="room-info" id="roomInfo">🏠 Комната: Основной зал</div>
+            <button class="btn-cal" id="googleCalBtn">📅 Google</button>
+            <button class="btn-cal" id="outlookCalBtn">📆 Outlook</button>
+            <button class="btn-cal" id="icalDownloadBtn">⬇️ iCal</button>
+        </div>
+    </div>
+
+    <div class="main-grid">
+        <div class="video-panel">
+            <div class="video-container">
+                <video id="localVideo" autoplay muted playsinline></video>
+                <div class="video-status">
+                    <div class="status-indicator">
+                        <div class="status-dot" id="camStatus"></div>
+                        <span>Камера</span>
+                    </div>
+                    <div class="status-indicator">
+                        <div class="status-dot" id="micStatus"></div>
+                        <span>Микрофон</span>
+                    </div>
+                </div>
+                <div class="video-controls">
+                    <button id="toggleCamBtn" class="ctrl-btn">📷 Включить камеру</button>
+                    <button id="toggleMicBtn" class="ctrl-btn">🎤 Включить микрофон</button>
+                    <button id="recordBtn" class="ctrl-btn record">⏺ Начать запись</button>
+                    <button id="inviteBtn" class="ctrl-btn primary">🔗 Пригласить</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="side-panel">
+            <div class="tab-buttons">
+                <button class="tab active" data-tab="chat">💬 Чат</button>
+                <button class="tab" data-tab="qa">❓ Q&A</button>
+            </div>
+
+            <div id="chatPanel" class="panel-content">
+                <div id="chatMessages" class="messages-container">
+                    <div class="chat-message system">Чат вебинара открыт</div>
+                </div>
+                <div class="input-area">
+                    <input type="text" id="chatInput" placeholder="Написать сообщение...">
+                    <button id="sendChatBtn">➡️</button>
+                </div>
+            </div>
+
+            <div id="qaPanel" class="panel-content" style="display: none;">
+                <div id="qaMessages" class="messages-container">
+                    <div id="qaList"></div>
+                </div>
+                <div class="input-area">
+                    <input type="text" id="newQuestionInput" placeholder="Задать вопрос ведущему...">
+                    <button id="askQuestionBtn">❓</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="recordings-section">
+        <div class="recordings-title">
+            🎞️ Архив записей
+        </div>
+        <div id="recordingsList" class="recording-list">
+            <div class="recording-item" data-record="rec1">📹 WebRTC основы (18.03)</div>
+            <div class="recording-item" data-record="rec2">📹 Django Channels мастер-класс</div>
+        </div>
+    </div>
+</div>
+
+<div id="inviteModal" class="modal">
+    <div class="modal-content">
+        <h3>🔗 Пригласить участников</h3>
+        <p style="margin-bottom: 10px; color: #666;">Поделитесь этой ссылкой:</p>
+        <div class="invite-link" id="inviteLinkDisplay" onclick="copyInviteLink()">
+            loading...
+        </div>
+        <button id="copyLinkBtn" class="ctrl-btn primary" style="width: 100%; margin-bottom: 10px;">📋 Копировать ссылку</button>
+        <div class="modal-buttons">
+            <button id="closeModalBtn" class="ctrl-btn">Закрыть</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ----------------------- Генерация уникальной комнаты -----------------------
+    let currentRoomId = localStorage.getItem('webinar_room_id');
+    if (!currentRoomId) {
+        currentRoomId = 'room_' + Math.random().toString(36).substr(2, 9);
+        localStorage.setItem('webinar_room_id', currentRoomId);
+    }
+    
+    const baseUrl = window.location.href.split('?')[0];
+    const conferenceLink = `${baseUrl}?room=${currentRoomId}`;
+    
+    // Проверяем, есть ли параметр room в URL (новый участник)
+    const urlParams = new URLSearchParams(window.location.search);
+    const invitedRoom = urlParams.get('room');
+    
+    let participantCount = parseInt(localStorage.getItem(`${currentRoomId}_participants`) || '1');
+    
+    function showToast(message) {
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+    
+    function updateRoomInfo() {
+        document.getElementById('roomInfo').textContent = `🏠 Комната: ${currentRoomId.substr(0, 8)} | 👥 Участников: ${participantCount}`;
+        document.getElementById('inviteLinkDisplay').textContent = conferenceLink;
+    }
+    
+    function copyInviteLink() {
+        navigator.clipboard.writeText(conferenceLink);
+        showToast('✅ Ссылка скопирована!');
+    }
+    
+    // Симуляция подключения нового участника
+    function simulateNewParticipant() {
+        if (invitedRoom && invitedRoom === currentRoomId && !sessionStorage.getItem('joined_notified')) {
+            sessionStorage.setItem('joined_notified', 'true');
+            participantCount++;
+            localStorage.setItem(`${currentRoomId}_participants`, participantCount);
+            updateRoomInfo();
+            addChatMessage("🔔 Система", `👤 Новый участник подключился к вебинару!`, true);
+            showToast('🎉 Добро пожаловать на вебинар!');
+            
+            // Симуляция приветствия от ведущего
+            setTimeout(() => {
+                addChatMessage("🎙️ Ведущий", "Добро пожаловать! Рады вас видеть на вебинаре", false);
+            }, 1500);
+        }
+    }
+    
+    // Обновляем ссылку в модальном окне
+    document.getElementById('inviteLinkDisplay').textContent = conferenceLink;
+    
+    // ----------------------- WebRTC -----------------------
+    let localStream = null;
+    let isMicMuted = false;
+    let isCameraOn = false;
+    const localVideo = document.getElementById('localVideo');
+    const toggleCamBtn = document.getElementById('toggleCamBtn');
+    const toggleMicBtn = document.getElementById('toggleMicBtn');
+    const camStatusDot = document.getElementById('camStatus');
+    const micStatusDot = document.getElementById('micStatus');
+
+    async function toggleCamera() {
+        if (isCameraOn) {
+            if (localStream) {
+                const videoTracks = localStream.getVideoTracks();
+                videoTracks.forEach(track => {
+                    track.stop();
+                    localStream.removeTrack(track);
+                });
+                const newStream = new MediaStream();
+                const audioTracks = localStream.getAudioTracks();
+                audioTracks.forEach(track => newStream.addTrack(track));
+                localStream = newStream;
+                localVideo.srcObject = localStream;
+                isCameraOn = false;
+                updateUI();
+            }
+        } else {
+            try {
+                const videoStream = await navigator.mediaDevices.getUserMedia({ video: true });
+                if (localStream) {
+                    videoStream.getVideoTracks().forEach(track => {
+                        localStream.addTrack(track);
+                    });
+                } else {
+                    const audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    localStream = new MediaStream();
+                    audioStream.getAudioTracks().forEach(track => localStream.addTrack(track));
+                    videoStream.getVideoTracks().forEach(track => localStream.addTrack(track));
+                }
+                localVideo.srcObject = localStream;
+                isCameraOn = true;
+                updateUI();
+                showToast('📷 Камера включена');
+            } catch (err) {
+                alert("Не удалось включить камеру");
+            }
+        }
+    }
+
+    async function toggleMicrophone() {
+        if (!localStream) {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                localStream = stream;
+                localVideo.srcObject = localStream;
+                isMicMuted = false;
+                updateUI();
+                showToast('🎤 Микрофон включен');
+            } catch (err) {
+                alert("Не удалось получить доступ к микрофону");
+            }
+            return;
+        }
+        
+        const audioTracks = localStream.getAudioTracks();
+        if (audioTracks.length === 0) {
+            try {
+                const audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                audioStream.getAudioTracks().forEach(track => localStream.addTrack(track));
+                isMicMuted = false;
+                updateUI();
+                showToast('🎤 Микрофон включен');
+            } catch (err) {
+                alert("Не удалось включить микрофон");
+            }
+        } else {
+            isMicMuted = !isMicMuted;
+            audioTracks.forEach(track => {
+                track.enabled = !isMicMuted;
+            });
+            updateUI();
+            showToast(isMicMuted ? '🔇 Микрофон выключен' : '🎤 Микрофон включен');
+        }
+    }
+
+    function updateUI() {
+        if (isCameraOn) {
+            camStatusDot.classList.remove('off');
+            toggleCamBtn.innerHTML = "📷 Выключить камеру";
+            toggleCamBtn.classList.remove('primary');
+            toggleCamBtn.classList.add('danger');
+        } else {
+            camStatusDot.classList.add('off');
+            toggleCamBtn.innerHTML = "📷 Включить камеру";
+            toggleCamBtn.classList.remove('danger');
+            toggleCamBtn.classList.add('primary');
+        }
+
+        if (isMicMuted) {
+            micStatusDot.classList.add('off');
+            toggleMicBtn.innerHTML = "🔇 Включить микрофон";
+            toggleMicBtn.classList.remove('primary');
+            toggleMicBtn.classList.add('danger');
+        } else {
+            micStatusDot.classList.remove('off');
+            toggleMicBtn.innerHTML = "🎤 Выключить микрофон";
+            toggleMicBtn.classList.remove('danger');
+            toggleMicBtn.classList.add('primary');
+        }
+    }
+
+    toggleCamBtn.addEventListener('click', toggleCamera);
+    toggleMicBtn.addEventListener('click', toggleMicrophone);
+
+    // ----------------------- Запись -----------------------
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let isRecording = false;
+    const recordBtn = document.getElementById('recordBtn');
+
+    recordBtn.addEventListener('click', () => {
+        if (!localStream || !isCameraOn) {
+            alert("Сначала включите камеру");
+            return;
+        }
+        
+        if (isRecording) {
+            if (mediaRecorder && mediaRecorder.state === "recording") {
+                mediaRecorder.stop();
+                mediaRecorder = null;
+                isRecording = false;
+                recordBtn.innerHTML = "⏺ Начать запись";
+                recordBtn.classList.remove('recording-active');
+                recordBtn.classList.add('record');
+                showToast('⏹️ Запись остановлена');
+            }
+        } else {
+            recordedChunks = [];
+            try {
+                mediaRecorder = new MediaRecorder(localStream);
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) recordedChunks.push(event.data);
+                };
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(recordedChunks, { type: 'video/webm' });
+                    const url = URL.createObjectURL(blob);
+                    const timestamp = new Date().toLocaleString();
+                    addRecordingToUI(`Запись ${timestamp}`, url);
+                    showToast('✅ Запись сохранена в архив');
+                };
+                mediaRecorder.start();
+                isRecording = true;
+                recordBtn.innerHTML = "⏹️ Остановить запись";
+                recordBtn.classList.remove('record');
+                recordBtn.classList.add('recording-active');
+                showToast('🔴 Идет запись вебинара');
+            } catch(e) {
+                alert("Ошибка записи");
+            }
+        }
+    });
+
+    function addRecordingToUI(title, blobUrl) {
+        const container = document.getElementById('recordingsList');
+        const recordDiv = document.createElement('div');
+        recordDiv.className = 'recording-item';
+        recordDiv.innerText = `📹 ${title}`;
+        recordDiv.onclick = () => {
+            const a = document.createElement('a');
+            a.href = blobUrl;
+            a.download = `webinar_${Date.now()}.webm`;
+            a.click();
+            showToast('📥 Скачивание записи...');
+        };
+        container.appendChild(recordDiv);
+    }
+
+    // ----------------------- Чат -----------------------
+    const chatMessagesDiv = document.getElementById('chatMessages');
+    const chatInput = document.getElementById('chatInput');
+    const sendChatBtn = document.getElementById('sendChatBtn');
+
+    function addChatMessage(username, text, isSystem = false) {
+        const msgDiv = document.createElement('div');
+        msgDiv.className = 'chat-message';
+        if (isSystem) {
+            msgDiv.classList.add('system');
+            msgDiv.innerHTML = `💬 ${escapeHtml(text)}`;
+        } else {
+            msgDiv.innerHTML = `<strong>${escapeHtml(username)}:</strong> ${escapeHtml(text)}`;
+        }
+        chatMessagesDiv.appendChild(msgDiv);
+        chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight;
+    }
+
+    sendChatBtn.addEventListener('click', () => {
+        const text = chatInput.value.trim();
+        if (text === "") return;
+        addChatMessage("Я", text);
+        chatInput.value = "";
+    });
+
+    chatInput.addEventListener('keypress', (e) => {
+        if(e.key === 'Enter') sendChatBtn.click();
+    });
+
+    // ----------------------- Q&A -----------------------
+    const qaListDiv = document.getElementById('qaList');
+    const newQuestionInput = document.getElementById('newQuestionInput');
+    const askQuestionBtn = document.getElementById('askQuestionBtn');
+    let qaData = [];
+
+    function initQA() {
+        qaData = [
+            { id: 0, question: "Когда начнется практическая часть?", answer: "Через 20 минут, после теории" }
+        ];
+        renderQAList();
+    }
+
+    function renderQAList() {
+        qaListDiv.innerHTML = '';
+        qaData.forEach(q => {
+            const qaItem = document.createElement('div');
+            qaItem.className = 'qa-item';
+            qaItem.innerHTML = `
+                <div class="qa-question"><strong>❓ Вопрос:</strong> ${escapeHtml(q.question)}</div>
+                <div class="answer-input">
+                    <input type="text" placeholder="Ответ..." class="qaAnswerInput" data-qid="${q.id}" value="${escapeHtml(q.answer || '')}">
+                    <button class="small-btn answerQaBtn" data-qid="${q.id}">Ответить</button>
+                </div>
+                <div style="margin-top: 8px; color:#059669;">💬 Ответ: ${escapeHtml(q.answer || 'Ожидает ответа')}</div>
+            `;
+            qaListDiv.appendChild(qaItem);
+        });
+        document.querySelectorAll('.answerQaBtn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const qid = parseInt(btn.getAttribute('data-qid'));
+                const inputField = document.querySelector(`.qaAnswerInput[data-qid="${qid}"]`);
+                const newAnswer = inputField.value.trim();
+                if (newAnswer) {
+                    const questionObj = qaData.find(q => q.id === qid);
+                    if (questionObj) {
+                        questionObj.answer = newAnswer;
+                        renderQAList();
+                        showToast('✅ Ответ опубликован');
+                    }
+                }
+            });
+        });
+        const container = document.getElementById('qaMessages');
+        if (container) container.scrollTop = container.scrollHeight;
+    }
+
+    askQuestionBtn.addEventListener('click', () => {
+        const questionText = newQuestionInput.value.trim();
+        if (questionText === "") return;
+        const newId = Date.now();
+        qaData.push({ id: newId, question: questionText, answer: "" });
+        renderQAList();
+        newQuestionInput.value = "";
+        showToast('❓ Вопрос отправлен ведущему');
+    });
+
+    newQuestionInput.addEventListener('keypress', (e) => {
+        if(e.key === 'Enter') askQuestionBtn.click();
+    });
+
+    // Табы
+    const tabs = document.querySelectorAll('.tab');
+    const chatPanel = document.getElementById('chatPanel');
+    const qaPanel = document.getElementById('qaPanel');
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            const target = tab.getAttribute('data-tab');
+            tabs.forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            if(target === 'chat') {
+                chatPanel.style.display = 'flex';
+                qaPanel.style.display = 'none';
+            } else {
+                chatPanel.style.display = 'none';
+                qaPanel.style.display = 'flex';
+            }
+        });
+    });
+
+    // ----------------------- Модальное окно -----------------------
+    const inviteBtn = document.getElementById('inviteBtn');
+    const inviteModal = document.getElementById('inviteModal');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const copyLinkBtn = document.getElementById('copyLinkBtn');
+
+    inviteBtn.addEventListener('click', () => {
+        updateRoomInfo();
+        inviteModal.style.display = 'flex';
+    });
+
+    closeModalBtn.addEventListener('click', () => {
+        inviteModal.style.display = 'none';
+    });
+
+    copyLinkBtn.addEventListener('click', copyInviteLink);
+    window.copyInviteLink = copyInviteLink;
+
+    window.addEventListener('click', (e) => {
+        if (e.target === inviteModal) {
+            inviteModal.style.display = 'none';
+        }
+    });
+
+    // ----------------------- Календарь -----------------------
+    const googleCalBtn = document.getElementById('googleCalBtn');
+    const outlookCalBtn = document.getElementById('outlookCalBtn');
+    const icalDownloadBtn = document.getElementById('icalDownloadBtn');
+
+    const webinarTitle = "Онлайн-вебинар по WebRTC";
+    const webinarDesc = `Подключение по ссылке: ${conferenceLink}`;
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() + 1);
+    startDate.setHours(15, 0, 0, 0);
+    const endDate = new Date(startDate);
+    endDate.setHours(endDate.getHours() + 2);
+    
+    googleCalBtn.onclick = () => {
+        const start = startDate.toISOString().replace(/-|:|\./g, '');
+        const end = endDate.toISOString().replace(/-|:|\./g, '');
+        window.open(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(webinarTitle)}&dates=${start}/${end}&details=${encodeURIComponent(webinarDesc)}`, '_blank');
+        showToast('📅 Событие добавлено в Google Календарь');
+    };
+
+    outlookCalBtn.onclick = () => {
+        window.open(`https://outlook.live.com/calendar/0/deeplink/compose?subject=${encodeURIComponent(webinarTitle)}&startdt=${startDate.toISOString()}&enddt=${endDate.toISOString()}`, '_blank');
+        showToast('📅 Событие добавлено в Outlook');
+    };
+
+    icalDownloadBtn.onclick = () => {
+        const icalContent = `BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nUID:${Date.now()}\nDTSTART:${startDate.toISOString().replace(/[-:]/g, '').split('.')[0]}Z\nDTEND:${endDate.toISOString().replace(/[-:]/g, '').split('.')[0]}Z\nSUMMARY:${webinarTitle}\nDESCRIPTION:${webinarDesc}\nEND:VEVENT\nEND:VCALENDAR`;
+        const blob = new Blob([icalContent], { type: 'text/calendar' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'webinar.ics';
+        link.click();
+        URL.revokeObjectURL(link.href);
+        showToast('📅 Файл календаря скачан');
+    };
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    // Симуляция сообщений
+    setInterval(() => {
+        if (Math.random() > 0.92 && participantCount > 1) {
+            addChatMessage("Участник", "Отличный вебинар!");
+        }
+    }, 20000);
+
+    document.querySelectorAll('.recording-item').forEach(el => {
+        el.onclick = () => {
+            showToast('🎥 Демо-запись (файл доступен по запросу)');
+        };
+    });
+
+    // Инициализация
+    initQA();
+    updateUI();
+    updateRoomInfo();
+    simulateNewParticipant();
+    
+    // Показываем информацию о комнате при старте
+    setTimeout(() => {
+        if (!invitedRoom) {
+            showToast('💡 Ваша ссылка для приглашения скопирована в буфер');
+            copyInviteLink();
+        }
+    }, 1000);
+</script>
+</body>
+</html>
